@@ -1,4 +1,5 @@
 #include "core/input.hpp"
+#include "core/photo.hpp"
 #include <algorithm>
 #include <iostream>
 using namespace asc;
@@ -70,6 +71,17 @@ int main() try {
     rejects([&]{h.finish(answer.wire);});
     exchange(false);
     exchange(true);
+    PhotoRequest request;
+    PhotoSender camera(request.offer());
+    rejects([&]{camera.seal(Secret(photo_size));});
+    camera.confirm_request();
+    auto photo=Secret(photo_size);
+    photo.data()[42]=87;
+    auto packet=camera.seal(std::move(photo));
+    require(request.load(std::move(packet))==camera.fingerprint());
+    require(request.reveal().payload.data()[42]==87);
+    rejects([&]{request.reveal();});
+    rejects([&]{camera.seal(Secret(photo_size));});
     Keyboard keys;
     for (Byte c: Bytes{'a','b','d'}) {
         auto layout=Bytes(keys.layout().begin(),keys.layout().end());

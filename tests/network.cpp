@@ -1,4 +1,5 @@
 #include "net/socket.hpp"
+#include "net/live.hpp"
 #include <future>
 #include <iostream>
 #include <thread>
@@ -99,14 +100,43 @@ void roundtrip(Mode mode,uint16_t host_port=0,uint16_t join_port=0) {
         }
     } catch(...) { src.request_stop(); throw; }
 }
+void live(Mode mode) {
+    Config cfg;
+    cfg.port=free_port();
+    cfg.mode=mode;
+    Live host(cfg);
+    std::this_thread::sleep_for(100ms);
+    cfg.host=false;
+    Live peer(cfg);
+    auto until=Clock::now()+6s;
+    auto wait=[&](auto condition){
+        while(!condition()){
+            check({},until);
+            host.update();peer.update();
+            std::this_thread::sleep_for(10ms);
+        }
+    };
+    wait([&]{return host.size() && peer.size();});
+    require(!host.can_send() && host.fingerprint()==peer.fingerprint());
+    peer.confirm();
+    std::this_thread::sleep_for(70ms);
+    host.update();
+    host.confirm();
+    wait([&]{return host.active() && peer.active();});
+    Bytes content{'a','b','d'};
+    host.send_text(content);
+    wait([&]{return peer.pending();});
+    require(std::ranges::equal(peer.reveal().payload.view(),content) && !peer.pending());
+    require(peer.can_send()==(mode!=Mode::broadcast));
+}
 }
 int main(int argc,char** argv) try {
     start();init_crypto();
     std::string mode=argc>1?argv[1]:"";
-    if(mode=="direct")roundtrip(Mode::direct);
+    if(mode=="direct"){roundtrip(Mode::direct);live(Mode::direct);}
     else if(mode=="punch")roundtrip(Mode::punch);
     else if(mode=="queue")roundtrip(Mode::queue);
-    else if(mode=="broadcast")roundtrip(Mode::broadcast);
+    else if(mode=="broadcast"){roundtrip(Mode::broadcast);live(Mode::broadcast);}
 #ifdef _WIN32
     else if(mode=="relay" && argc==2) {
         TestRelay relay;
