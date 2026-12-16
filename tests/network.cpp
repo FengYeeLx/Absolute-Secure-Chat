@@ -21,6 +21,22 @@ uint16_t free_port(bool datagram = false) {
     require(getsockname(s.fd, reinterpret_cast<sockaddr*>(&a), &n) == 0);
     return ntohs(a.sin_port);
 }
+
+uint16_t test_port(Mode mode) {
+    if (mode != Mode::broadcast) {
+        return free_port(mode == Mode::punch);
+    }
+    // A free TCP port can be excluded or occupied for UDP on the same machine.
+    for (int attempt = 0; attempt < 32; ++attempt) {
+        const auto port = free_port();
+        auto udp_probe = udp({});
+        auto local = address("0.0.0.0", port);
+        if (::bind(udp_probe.fd, reinterpret_cast<sockaddr*>(&local), sizeof local) == 0) {
+            return port;
+        }
+    }
+    throw std::runtime_error("No shared TCP/UDP test port available");
+}
 #ifdef _WIN32
 struct TestRelay {
     PROCESS_INFORMATION proc{};
@@ -65,7 +81,7 @@ struct TestRelay {
 void roundtrip(Mode mode, uint16_t host_port = 0, uint16_t join_port = 0) {
     Config c;
     c.mode = mode;
-    c.port = host_port ? host_port : free_port(mode == Mode::punch);
+    c.port = host_port ? host_port : test_port(mode);
     c.room = "ephemeral-test-123456";
     c.peers = mode == Mode::broadcast ? 2 : 1;
     std::jthread service;
@@ -129,7 +145,7 @@ void roundtrip(Mode mode, uint16_t host_port = 0, uint16_t join_port = 0) {
 
 void live(Mode mode) {
     Config cfg;
-    cfg.port = free_port();
+    cfg.port = test_port(mode);
     cfg.mode = mode;
     Live host(cfg);
     std::this_thread::sleep_for(100ms);
@@ -139,8 +155,20 @@ void live(Mode mode) {
     auto wait = [&](auto condition) {
         while (!condition()) {
             check({}, until);
-            host.update();
-            peer.update();
+            std::string errors;
+            try {
+                host.update();
+            } catch (const std::exception& e) {
+                errors = std::string("Host: ") + e.what();
+            }
+            try {
+                peer.update();
+            } catch (const std::exception& e) {
+                errors += std::string(" Peer: ") + e.what();
+            }
+            if (!errors.empty()) {
+                throw std::runtime_error(errors + " port " + std::to_string(cfg.port));
+            }
             std::this_thread::sleep_for(10ms);
         }
     };

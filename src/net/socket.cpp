@@ -68,7 +68,15 @@ Socket::~Socket() {
 }
 
 void Socket::bind_to(const sockaddr_in& sa) {
-    require(::bind(fd, reinterpret_cast<const sockaddr*>(&sa), sizeof sa) == 0, "Cannot bind endpoint");
+    if (::bind(fd, reinterpret_cast<const sockaddr*>(&sa), sizeof sa) != 0) {
+#ifdef _WIN32
+        int error = WSAGetLastError();
+#else
+        int error = errno;
+#endif
+        throw std::runtime_error("Cannot bind port " + std::to_string(ntohs(sa.sin_port)) + " (OS " +
+                                 std::to_string(error) + ")");
+    }
 }
 
 bool Socket::ready(bool writing, Time end) const {
@@ -296,10 +304,11 @@ std::vector<Peer> connect(const Config& cfg, std::stop_token token, Secret pad) 
         } else {
             auto offer = path->wait(end);
             auto answer = Handshake::answer(offer, std::move(pad), cfg.suite);
-            path->send(answer.wire);
             if (cfg.mode == Mode::broadcast) {
+                // Join the UDP group before telling the publisher we can receive.
                 path = cast(cfg, std::move(static_cast<Stream&>(*path).s), offer);
             }
+            path->send(answer.wire);
             result.push_back({std::move(path), std::move(answer.channel)});
         }
     }
