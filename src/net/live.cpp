@@ -68,7 +68,12 @@ void Live::process(Packet p) {
         idle_=Clock::now()+120s;
         return;
     }
-    require(!member.pending && (!publisher_ || !member.verified),"Only one unopened message is allowed");
+    require(!publisher_ || !member.verified,"Unexpected subscriber message");
+    if(member.pending) {
+        require(member.ready,"Unexpected data before verification");
+        member.channel.forget_unopened_text();
+        wipe(member.pending->bytes);
+    }
     member.pending=std::move(p);
 }
 void Live::update() {
@@ -87,8 +92,11 @@ void Live::update() {
     }
     for(auto& p:queue) process(std::move(p));
     for(auto& x:contacts_) {
-        if(x.pending && x.verified)
-            require(Clock::now()<x.pending->arrived+20s,"Unopened message expired");
+        if(x.pending && x.ready && Clock::now()>=x.pending->arrived+20s) {
+            x.channel.forget_unopened_text();
+            wipe(x.pending->bytes);
+            x.pending.reset();
+        }
     }
 }
 void Live::confirm() {

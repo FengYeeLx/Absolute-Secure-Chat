@@ -127,6 +127,12 @@ void live(Mode mode) {
     host.send_text(content);
     wait([&]{return peer.pending();});
     require(std::ranges::equal(peer.reveal().payload.view(),content) && !peer.pending());
+    host.send_text(Bytes{'X'});
+    wait([&]{return peer.pending();});
+    host.send_text(Bytes{'Y'});
+    std::this_thread::sleep_for(180ms);
+    peer.update();
+    require(std::ranges::equal(peer.reveal().payload.view(),Bytes{'Y'}) && !peer.pending());
     require(peer.can_send()==(mode!=Mode::broadcast));
 }
 }

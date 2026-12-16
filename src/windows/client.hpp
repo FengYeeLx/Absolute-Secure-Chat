@@ -136,7 +136,8 @@ struct Client final : Window {
             c.button(sendButton,L"确认并加密发送",true,keyboard.size()>0);
         }
         c.button(readNow,live->pending()?L"按住查看一次":L"暂无未读密文",live->pending(),live->pending());
-        c.label({368,550,418,55},live->pending()?L"松开即消失，最长 10 秒。":L"方向键选位，回车输入。Esc 清除。",16,muted);
+        c.label({368,538,418,36},live->pending()?L"松开即消失，最长 10 秒。":L"方向键选位，回车输入。Esc 清除。",16,muted);
+        c.label({368,574,418,32},L"未读只保留最新一条，20 秒后清除。",15,warn);
     }
     void paint(Canvas& c) override {
         if(showing && focused && exposed.visible(now())) {
@@ -267,12 +268,13 @@ struct Client final : Window {
     }
     void key(unsigned k) override{
         if(dialog)return;
+        if(showing){interrupt(false);return;}
         if(k==VK_ESCAPE){
             if(keyboard.size() || showing)interrupt(false);
             else interrupt(true);
             return;
         }
-        if(showing || photo)return;
+        if(photo)return;
         if(live) {
             if(!live->can_send())return;
             if(k==VK_F2)keyboard.shift();

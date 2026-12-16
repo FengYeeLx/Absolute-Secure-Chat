@@ -57,6 +57,7 @@ public:
     bool padded() const { return pad_; }
     Bytes seal(Kind kind, View data);
     Message open(View frame);
+    void forget_unopened_text();
 };
 
 struct Reply {

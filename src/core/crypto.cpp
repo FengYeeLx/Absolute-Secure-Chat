@@ -274,6 +274,14 @@ Bytes Channel::seal(Kind kind, View data) {
     return wire;
 }
 
+void Channel::forget_unopened_text() {
+    // Burn the expected inbound slot without reconstructing its plaintext.
+    // The next record must still authenticate under the next chain key.
+    require(confirmed_ && !failed_);
+    require(!pad_ || text_record<=rx_.pad.size()-rx_.offset,"Pad exhausted");
+    rx_.advance(text_record);
+}
+
 Message Channel::open(View wire) {
     require(confirmed_ && !failed_ && (wire.size()==text_record+tag_size || wire.size()==image_record+tag_size));
     size_t size=wire.size()-tag_size;
