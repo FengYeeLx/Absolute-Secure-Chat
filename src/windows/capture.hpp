@@ -6,15 +6,17 @@
 
 namespace asc::win {
 bool offline();
-Secret frame_bgr(View pixels,unsigned w,unsigned h,int stride);
+Secret frame_bgr(View pixels, unsigned w, unsigned h, int stride);
+
 class Capture {
     std::mutex mutex_;
     Secret latest_;
-    std::atomic_bool failed_=false;
+    std::atomic_bool failed_ = false;
     std::jthread worker_;
     void run(std::stop_token token);
-public:
+
+  public:
     Capture();
     Secret next();
 };
-}
+} // namespace asc::win

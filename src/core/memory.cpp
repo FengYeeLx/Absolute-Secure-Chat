@@ -13,23 +13,33 @@ namespace asc {
 #ifdef _WIN32
 namespace {
 bool lock_pages(void* p, size_t n) {
-    if (VirtualLock(p,n)) return true;
-    if (GetLastError()!=ERROR_WORKING_SET_QUOTA) return false;
+    if (VirtualLock(p, n)) {
+        return true;
+    }
+    if (GetLastError() != ERROR_WORKING_SET_QUOTA) {
+        return false;
+    }
     // Some Windows processes start with a working-set minimum below a single
     // camera frame. Raise only this process's lock quota, on demand.
     static std::mutex quota;
     std::lock_guard guard(quota);
-    SIZE_T low=0,high=0;
-    HANDLE self=GetCurrentProcess();
-    if (!GetProcessWorkingSetSize(self,&low,&high)) return false;
-    low+=n+65536;
-    if (low>16*1024*1024) return false;
-    return SetProcessWorkingSetSize(self,low,high>low?high:low+65536) && VirtualLock(p,n);
+    SIZE_T low = 0, high = 0;
+    HANDLE self = GetCurrentProcess();
+    if (!GetProcessWorkingSetSize(self, &low, &high)) {
+        return false;
+    }
+    low += n + 65536;
+    if (low > 16 * 1024 * 1024) {
+        return false;
+    }
+    return SetProcessWorkingSetSize(self, low, high > low ? high : low + 65536) && VirtualLock(p, n);
 }
-}
+} // namespace
 #endif
 void wipe(Mutable bytes) noexcept {
-    if (!bytes.empty()) OPENSSL_cleanse(bytes.data(), bytes.size());
+    if (!bytes.empty()) {
+        OPENSSL_cleanse(bytes.data(), bytes.size());
+    }
 }
 
 void randomize(Mutable out) {
@@ -50,13 +60,17 @@ Secret::Secret(size_t n) : size_(n) {
 #ifdef _WIN32
     ptr_ = static_cast<Byte*>(VirtualAlloc(nullptr, n, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
     if (!ptr_ || !lock_pages(ptr_, n)) {
-        if (ptr_) VirtualFree(ptr_, 0, MEM_RELEASE);
+        if (ptr_) {
+            VirtualFree(ptr_, 0, MEM_RELEASE);
+        }
         throw std::runtime_error("Cannot lock sensitive memory");
     }
 #else
     auto p = mmap(nullptr, n, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     if (p == MAP_FAILED || mlock(p, n) != 0) {
-        if (p != MAP_FAILED) munmap(p, n);
+        if (p != MAP_FAILED) {
+            munmap(p, n);
+        }
         throw std::runtime_error("Cannot lock sensitive memory");
     }
 #ifdef MADV_DONTDUMP
@@ -67,7 +81,9 @@ Secret::Secret(size_t n) : size_(n) {
 }
 
 void Secret::reset() noexcept {
-    if (!ptr_) return;
+    if (!ptr_) {
+        return;
+    }
     wipe(edit());
 #ifdef _WIN32
     VirtualUnlock(ptr_, size_);
@@ -80,7 +96,10 @@ void Secret::reset() noexcept {
     size_ = 0;
 }
 
-Secret::Secret(Secret&& o) noexcept { *this = std::move(o); }
+Secret::Secret(Secret&& o) noexcept {
+    *this = std::move(o);
+}
+
 Secret& Secret::operator=(Secret&& o) noexcept {
     if (this != &o) {
         reset();
@@ -89,4 +108,4 @@ Secret& Secret::operator=(Secret&& o) noexcept {
     }
     return *this;
 }
-}
+} // namespace asc

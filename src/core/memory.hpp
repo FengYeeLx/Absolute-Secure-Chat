@@ -12,7 +12,9 @@ using View = std::span<const Byte>;
 using Mutable = std::span<Byte>;
 
 inline void require(bool ok, const char* description = "Invalid or unauthenticated data") {
-    if (!ok) throw std::runtime_error(description);
+    if (!ok) {
+        throw std::runtime_error(description);
+    }
 }
 
 void randomize(Mutable out);
@@ -23,19 +25,27 @@ void wipe(Mutable data) noexcept;
 class Secret {
     Byte* ptr_ = nullptr;
     size_t size_ = 0;
-public:
+
+  public:
     Secret() = default;
     explicit Secret(size_t n);
     Secret(const Secret&) = delete;
     Secret& operator=(const Secret&) = delete;
     Secret(Secret&& other) noexcept;
     Secret& operator=(Secret&& other) noexcept;
+
     ~Secret() { reset(); }
+
     void reset() noexcept;
+
     size_t size() const { return size_; }
+
     Byte* data() { return ptr_; }
+
     const Byte* data() const { return ptr_; }
+
     View view() const { return {ptr_, size_}; }
+
     Mutable edit() { return {ptr_, size_}; }
 };
-}
+} // namespace asc

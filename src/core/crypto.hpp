@@ -18,6 +18,7 @@ constexpr size_t offer_size = 12 + 1568 + 32 + 2592 + 4627;
 constexpr size_t answer_size = offer_size;
 
 enum class Kind : Byte { ready = 1, text = 2, photo = 3 };
+
 struct Message {
     Kind kind;
     Secret payload;
@@ -30,6 +31,7 @@ struct Suite {
     void (*encrypt)(View key, View nonce, View aad, View plain, Mutable cipher, Mutable tag);
     bool (*decrypt)(View key, View nonce, View aad, View cipher, View tag, Mutable plain);
 };
+
 extern const Suite standard;
 
 class Channel {
@@ -40,21 +42,26 @@ class Channel {
         Secret key() const;
         void advance(size_t bytes);
     };
+
     Direction tx_, rx_;
-    std::array<Byte,32> binding_{};
+    std::array<Byte, 32> binding_{};
     Suite suite_;
     bool confirmed_ = false;
     bool failed_ = false;
     bool pad_ = false;
     friend class Handshake;
     Channel(View combined, View transcript, bool host, Suite suite, Secret pad);
-public:
+
+  public:
     Channel(Channel&&) = default;
     Channel& operator=(Channel&&) = default;
     std::string fingerprint() const;
+
     // Call only after comparing the entire fingerprint over an independent channel.
     void confirm() { confirmed_ = true; }
+
     bool padded() const { return pad_; }
+
     Bytes seal(Kind kind, View data);
     Message open(View frame);
     void forget_unopened_text();
@@ -72,12 +79,16 @@ class Handshake {
     Bytes wire_;
     Suite suite_;
     Secret pad_;
-public:
+
+  public:
     explicit Handshake(Secret pad = {}, Suite suite = standard);
     ~Handshake();
+
     View offer() const { return wire_; }
+
     Channel finish(View reply);
     static Reply answer(View offer, Secret pad = {}, Suite suite = standard);
 };
+
 void init_crypto();
-}
+} // namespace asc
