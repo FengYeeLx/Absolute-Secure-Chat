@@ -1,0 +1,30 @@
+{
+  "version": 5,
+  "configurePresets": [
+    {
+      "name": "windows-x64",
+      "displayName": "Windows x64 / MSYS2 UCRT64 / Release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_COMPILER": "gcc",
+        "CMAKE_CXX_COMPILER": "g++",
+        "OPENSSL_ROOT_DIR": "${sourceDir}/build/crypto-4.1.1-2/ucrt64",
+        "ASC_PINNED_WINDOWS": "ON",
+        "BUILD_TESTING": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "windows-x64", "configurePreset": "windows-x64", "jobs": 6 }
+  ],
+  "testPresets": [
+    {
+      "name": "windows-x64",
+      "configurePreset": "windows-x64",
+      "output": { "outputOnFailure": true },
+      "execution": { "jobs": 4, "noTestsAction": "error" }
+    }
+  ]
+}

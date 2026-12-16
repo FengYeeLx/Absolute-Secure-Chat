@@ -8,7 +8,7 @@
 
 输入法可能比收件人更早读到整句话。对方读完以后，终端的滚动记录里还可能留着一份原文。**AbsoluteSecureChat（绝对安全聊天系统）** 是一个开源通信项目。我们希望从你选中第一个字母起，一直保护这条消息，直到对方读完、明文消失。
 
-> **项目处于设计阶段。** 「绝对安全」是我们追求的目标。仓库目前没有可运行的客户端或服务端，以下设计尚未经过安全验证。请勿依赖本项目传递敏感信息。
+> **Windows x64 实验版可运行。** [构建、使用与已知限制](docs/Windows.md) · 程序不保存会话密钥和聊天记录，退出、崩溃或断电后无法恢复。下文也包含跨平台设计目标。「绝对安全」是项目愿景，协议尚未经过独立安全审计，请勿用于高风险通信。
 
 大语言模型和其他 AI 技术的进步，让我们开始考虑一种极端情形。如果政府、大型机构或企业有能力实时监听并分析全社会的通信，连输入法服务商也参与其中，个人该怎样保护通信隐私？
 
@@ -49,7 +49,7 @@
 
 这些项目提供设计参考。切换路径会改变哪些节点能看到地址、时间和流量大小。即便正文保密，观察者仍可能据此推断谁在与谁通信。
 
-我们给最小中转服务端（S 端）设定了一个尚待实测的目标。在本地运行、无连接且无流量的静默状态下，进程常驻内存应**远小于 1 MB**。
+最小中转服务端（S 端）的目标是静默时常驻内存**远小于 1 MB**。在本机 Windows x64 的一次测试中，进程进入等待前主动请求系统回收驻留页，随后工作集约 0.20 MB，私有提交量约 0.90 MB。数字只适用于这次空闲测量。
 
 ### 想绕开文字输入时，优先离线拍摄
 
@@ -67,7 +67,7 @@
 
 Your keyboard app may have read every word before the recipient sees a single letter. Once they finish reading, a copy may still sit in their terminal’s scrollback. **AbsoluteSecureChat** is an open-source messaging project. We aim to protect a message from the moment you select the first letter until the text disappears from the recipient’s screen.
 
-> **Design stage.** Absolute security is our ambition. This repository has no working client or server yet. The design has not been validated for security. Do not rely on it for sensitive communications.
+> **Experimental Windows x64 build available.** [Windows guide in Chinese](docs/Windows.md). The app keeps no persistent session keys or chat history. A session cannot be recovered after exit, crash or power loss. The following sections also describe cross-platform goals. Absolute security remains an ambition. The protocol has not been independently audited. Do not rely on it for high-risk communications.
 
 Advances in large language models and other AI systems have led us to consider an extreme scenario. If a government, large institution or company could monitor and analyse everyone’s communications in real time, even with help from keyboard providers, how could people keep their conversations private?
 
@@ -108,7 +108,7 @@ We plan to publish interfaces and test examples so users can write, package and 
 
 These projects inform the design. The route determines which nodes see addresses, timing and traffic volumes. An observer may still infer who is talking to whom.
 
-Our target for the smallest local relay server (S) is **well below 1 MB** of resident memory while idle with no connections or traffic. We have no measurements yet.
+The minimal relay targets **well below 1 MB** of idle resident memory. In one Windows x64 test, the process asked Windows to release resident pages before waiting. The idle working set was about 0.20 MB and private commit about 0.90 MB. These numbers describe that measurement only.
 
 ### To bypass text input, start with an offline photo
 
@@ -126,7 +126,7 @@ This skips the keyboard. Handwriting and background details can still identify y
 
 Votre clavier logiciel peut connaître toute la phrase avant même que votre destinataire en voie la première lettre. Après la lecture, une copie peut subsister dans l’historique du terminal. **AbsoluteSecureChat** est un projet de messagerie open source. Notre objectif est de protéger le message dès la sélection de la première lettre et jusqu’à sa disparition de l’écran du destinataire.
 
-> **Projet en phase de conception.** La sécurité absolue est notre ambition. Ce dépôt ne contient encore ni client ni serveur opérationnel. La sécurité de la conception reste à vérifier. Ne confiez pas d’informations sensibles à ce projet.
+> **Version expérimentale pour Windows x64 disponible.** [Guide Windows en chinois](docs/Windows.md). Aucune clé de session ni aucun historique de conversation ne sont enregistrés sur disque. Une fermeture, un plantage ou une coupure de courant met définitivement fin à la session. Ce texte présente aussi nos objectifs multiplateformes. La sécurité absolue reste une ambition. Le protocole n’a pas fait l’objet d’un audit indépendant. Évitez tout usage à haut risque.
 
 Les progrès des grands modèles de langage et des autres techniques d’IA nous amènent à envisager un scénario extrême. Quelle vie privée nous resterait-il si un État, une grande institution ou une entreprise pouvait surveiller et analyser en temps réel les communications de toute une population, avec la participation des éditeurs de claviers logiciels ?
 
@@ -167,7 +167,7 @@ Nous prévoyons de publier des interfaces et des exemples de tests pour que chac
 
 Ces projets guident notre réflexion. Selon le trajet, différents nœuds voient les adresses, les horaires et le volume des échanges. Ces indices peuvent suffire à déduire qui communique avec qui.
 
-Pour le serveur relais minimal (S) lancé en local, nous visons une mémoire résidente **très inférieure à 1 Mo** au repos, sans connexion ni trafic. Nous ne disposons encore d’aucune mesure.
+Le serveur relais minimal vise une mémoire résidente **très inférieure à 1 Mo** au repos. Lors d’un essai sous Windows x64, le processus a demandé à Windows de libérer des pages avant de se mettre en attente. Nous avons alors mesuré environ 0,20 Mo de mémoire résidente et 0,90 Mo de mémoire privée engagée. Ces chiffres concernent ce seul essai.
 
 ### Pour éviter la saisie, privilégier la photo hors ligne
 
@@ -185,7 +185,7 @@ Cette méthode évite le clavier. L’écriture et l’arrière-plan peuvent tou
 
 Экранная клавиатура может получить всю фразу раньше, чем адресат увидит первую букву. После прочтения копия сообщения может остаться в истории прокрутки терминала. **AbsoluteSecureChat** — проект мессенджера с открытым исходным кодом. Мы хотим защитить сообщение с момента выбора первой буквы и до исчезновения текста с экрана получателя.
 
-> **Сейчас мы проектируем систему.** Абсолютная безопасность остаётся нашей целью. В репозитории пока нет работающего клиента или сервера. Безопасность предложенных решений ещё не проверена. Не полагайтесь на проект при передаче конфиденциальных сведений.
+> **Доступна экспериментальная версия для Windows x64.** [Руководство на китайском](docs/Windows.md). Приложение не сохраняет на диске ключи сеанса и историю переписки. Восстановить сеанс после выхода, сбоя или отключения питания невозможно. Ниже также описаны планы для других платформ. Абсолютная безопасность остаётся нашей целью. Независимого аудита протокола ещё не было. Не используйте проект для связи в условиях высокого риска.
 
 Развитие больших языковых моделей и других технологий ИИ заставляет нас рассмотреть крайний сценарий. Что останется от тайны переписки, если государство, крупная организация или компания сможет в реальном времени отслеживать и анализировать общение целой страны, а разработчики клавиатур тоже примут в этом участие?
 
@@ -226,7 +226,7 @@ Cette méthode évite le clavier. L’écriture et l’arrière-plan peuvent tou
 
 Мы изучаем эти проекты при разработке. От маршрута зависит, какие узлы видят адреса, время и объём трафика. По этим данным наблюдатель всё ещё может установить, кто с кем общается.
 
-Мы хотим, чтобы минимальный локальный сервер ретрансляции (S) в состоянии покоя, без соединений и трафика, занимал **значительно меньше 1 МБ** резидентной памяти. Замеров пока нет.
+Наша цель для минимального сервера ретрансляции в состоянии покоя — **значительно меньше 1 МБ** резидентной памяти. В одном тесте на Windows x64 перед переходом в режим ожидания процесс запросил освобождение резидентных страниц. После этого размер рабочего набора составил около 0,20 МБ, а объём выделенной частной памяти — около 0,90 МБ. Эти цифры относятся только к данному замеру.
 
 ### Как обойтись без клавиатуры с помощью офлайн-съёмки
 
