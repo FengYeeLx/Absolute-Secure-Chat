@@ -1,4 +1,5 @@
 #include "windows/client.hpp"
+#include "windows/capture.hpp"
 #include "net/socket.hpp"
 #include <wtsapi32.h>
 #include <thread>
@@ -76,6 +77,13 @@ void test_window() {
 }
 int main() try{
     init_crypto();net::start();
+    Bytes pixels(4*3*4,0);
+    pixels[0]=9; pixels[32]=83;
+    require(frame_bgr(pixels,4,3,16).data()[0]==9);
+    require(frame_bgr(pixels,4,3,-16).data()[0]==83);
+    bool caught=false;
+    try{frame_bgr(pixels,4,3,8);}catch(...){caught=true;}
+    require(caught);
     test_window();
     std::cout<<"Hidden Win32 window pair passed\n";
 } catch(const std::exception& ex) {
