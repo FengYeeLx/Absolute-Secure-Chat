@@ -33,7 +33,7 @@ void Live::work(std::stop_token t,const Config& c,Secret pad) try {
         }
         for(size_t i=0;i<peers.size();++i) {
             if(auto data=peers[i].link->poll(i==0?15ms:0ms)) {
-                require(data->size()==272,"Unexpected live frame");
+                require(data->size()==sealed_text_size,"Unexpected live frame");
                 std::lock_guard guard(lock_);
                 require(incoming_.size()<16,"Incoming queue full");
                 incoming_.push_back({i,std::move(*data),Clock::now()});

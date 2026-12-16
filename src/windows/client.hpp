@@ -174,7 +174,7 @@ struct Client final : Window {
         auto path=choose(hwnd,true,true);
         dialog=false;
         if(!path)return;
-        photo=std::make_unique<PhotoRequest>(consume_pad(2*(photo_size+4)));
+        photo=std::make_unique<PhotoRequest>(consume_pad(photo_pad_size));
         code=request_id(photo->offer());
         write_new(*path,photo->offer());
         until=now()+300000;

@@ -1,7 +1,7 @@
 #pragma once
 #include "core/crypto.hpp"
 namespace asc {
-constexpr size_t sealed_photo_size=answer_size+photo_size+4+16;
+constexpr size_t sealed_photo_size=answer_size+image_record+16;
 std::string request_id(View offer);
 
 // One request accepts one response. No private data is serialised.

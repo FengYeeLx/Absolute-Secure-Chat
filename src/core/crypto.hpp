@@ -9,6 +9,11 @@ constexpr size_t text_limit = 144;
 constexpr unsigned photo_width = 640, photo_height = 480;
 constexpr size_t photo_size = photo_width * photo_height * 3;
 constexpr size_t max_frame = photo_size + 128;
+constexpr size_t text_record = 256;
+constexpr size_t inner_tag = 32;
+constexpr size_t image_record = photo_size + 4 + inner_tag;
+constexpr size_t sealed_text_size = text_record + 16;
+constexpr size_t photo_pad_size = 2 * image_record;
 constexpr size_t offer_size = 12 + 1568 + 32 + 2592 + 4627;
 constexpr size_t answer_size = offer_size;
 
@@ -39,6 +44,7 @@ class Channel {
     std::array<Byte,32> binding_{};
     Suite suite_;
     bool confirmed_ = false;
+    bool failed_ = false;
     bool pad_ = false;
     friend class Handshake;
     Channel(View combined, View transcript, bool host, Suite suite, Secret pad);

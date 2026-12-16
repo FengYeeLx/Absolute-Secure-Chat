@@ -80,7 +80,7 @@ struct Camera final: Window {
             auto offer=read_packet(*path,offer_size);
             require(!spent && offline(),"New pad or offline device required");
             spent=otp;
-            sender=std::make_unique<PhotoSender>(offer,otp?read_pad(2*(photo_size+4)):Secret{});
+            sender=std::make_unique<PhotoSender>(offer,otp?read_pad(photo_pad_size):Secret{});
             code=request_id(offer);
             until=now()+120000;
         }

@@ -71,6 +71,19 @@ int main() try {
     rejects([&]{h.finish(answer.wire);});
     exchange(false);
     exchange(true);
+    {
+        Secret pad(1024);
+        randomize(pad.edit());
+        auto corrupt=duplicate(pad.view());
+        corrupt.data()[4]^=1;
+        Handshake host(std::move(pad));
+        auto guest=Handshake::answer(host.offer(),std::move(corrupt));
+        auto tx=host.finish(guest.wire);
+        guest.channel.confirm(); tx.confirm();
+        auto packet=tx.seal(Kind::text,Bytes{'A'});
+        rejects([&]{guest.channel.open(packet);});
+        rejects([&]{guest.channel.seal(Kind::text,Bytes{'B'});});
+    }
     PhotoRequest request;
     PhotoSender camera(request.offer());
     rejects([&]{camera.seal(Secret(photo_size));});

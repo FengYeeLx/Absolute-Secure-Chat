@@ -19,8 +19,6 @@ constexpr auto dsa = "ML-DSA-87";
 constexpr auto dh = "X25519";
 constexpr size_t pk_offset = 12 + 1568 + 32;
 constexpr size_t body_size = pk_offset + 2592;
-constexpr size_t text_record = 256;
-constexpr size_t image_record = photo_size + 4;
 constexpr size_t tag_size = 16;
 
 void put32(Mutable b, uint32_t n) {
@@ -250,7 +248,7 @@ void Channel::Direction::advance(size_t bytes) {
 }
 
 Bytes Channel::seal(Kind kind, View data) {
-    require(confirmed_,"Confirm peer first");
+    require(confirmed_ && !failed_,"Confirm peer first");
     valid_message(kind,data);
     size_t size = kind==Kind::photo?image_record:text_record;
     require(!pad_ || size<=tx_.pad.size()-tx_.offset,"Pad exhausted");
@@ -259,9 +257,14 @@ Bytes Channel::seal(Kind kind, View data) {
     plain.data()[0]=Byte(kind);
     plain.data()[1]=Byte(data.size());
     std::copy(data.begin(),data.end(),plain.data()+4);
-    if (pad_)
-        for(size_t i=0;i<size;++i) plain.data()[i]^=tx_.pad.data()[tx_.offset+i];
     auto key=tx_.key();
+    if (pad_) {
+        // Authenticate the unmasked record too, so a damaged/different sheet
+        // cannot produce plausible text. The inner MAC itself is pad-masked.
+        auto tag=mac(key.view().last(32),plain.view().first(size-inner_tag));
+        std::copy_n(tag.data(),inner_tag,plain.data()+size-inner_tag);
+        for(size_t i=0;i<size;++i) plain.data()[i]^=tx_.pad.data()[tx_.offset+i];
+    }
     auto iv=nonce(tx_.counter);
     Bytes wire(size+tag_size);
     // Commit before handing bytes to the transport. A send failure ends the session.
@@ -272,15 +275,23 @@ Bytes Channel::seal(Kind kind, View data) {
 }
 
 Message Channel::open(View wire) {
-    require(confirmed_ && (wire.size()==text_record+tag_size || wire.size()==image_record+tag_size));
+    require(confirmed_ && !failed_ && (wire.size()==text_record+tag_size || wire.size()==image_record+tag_size));
     size_t size=wire.size()-tag_size;
     require(!pad_ || size<=rx_.pad.size()-rx_.offset,"Pad exhausted");
     auto key=rx_.key();
     Secret plain(size);
     require(suite_.decrypt(key.view().first(32),nonce(rx_.counter),binding_,
                             wire.first(size),wire.last(tag_size),plain.edit()));
-    if(pad_)
+    if(pad_) {
         for(size_t i=0;i<size;++i) plain.data()[i]^=rx_.pad.data()[rx_.offset+i];
+        auto tag=mac(key.view().last(32),plain.view().first(size-inner_tag));
+        if(CRYPTO_memcmp(tag.data(),plain.data()+size-inner_tag,inner_tag)!=0){
+            failed_=true;
+            rx_=Direction{};
+            tx_=Direction{};
+            throw std::runtime_error("Inconsistent one-time pad");
+        }
+    }
     rx_.advance(size);
     auto kind=Kind(plain.data()[0]);
     require((kind==Kind::photo)==(size==image_record));
