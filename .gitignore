@@ -1,0 +1,13 @@
+/build*/
+/out/
+/.vs/
+/.idea/
+*.user
+*.dmp
+*.asq
+*.asc
+*.pad
+*.key
+*.pfx
+*.pem
+*.log
