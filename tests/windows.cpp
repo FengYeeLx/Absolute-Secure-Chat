@@ -10,6 +10,29 @@ using namespace asc::win;
 using namespace std::chrono_literals;
 
 namespace {
+void test_pipe(bool truncated) {
+    HANDLE input = nullptr, output = nullptr;
+    auto original = GetStdHandle(STD_INPUT_HANDLE);
+    require(CreatePipe(&input, &output, nullptr, 4096));
+    require(SetStdHandle(STD_INPUT_HANDLE, input));
+    Secret material(65536);
+    randomize(material.edit());
+    std::jthread writer([&]() {
+        DWORD n = 0;
+        WriteFile(output, material.data(), truncated ? 512 : DWORD(material.size()), &n, nullptr);
+        CloseHandle(output);
+    });
+    bool rejected = false;
+    try {
+        auto pad = read_pad(material.size());
+        require(std::ranges::equal(material.view(), pad.view()));
+    } catch (const std::runtime_error&) {
+        rejected = true;
+    }
+    require(SetStdHandle(STD_INPUT_HANDLE, original));
+    require(rejected == truncated);
+}
+
 void test_window() {
     Client a, b;
     HINSTANCE app = GetModuleHandleW(nullptr);
@@ -107,6 +130,8 @@ int main() try {
         caught = true;
     }
     require(caught);
+    test_pipe(false);
+    test_pipe(true);
     test_window();
     std::cout << "Hidden Win32 window pair passed\n";
 } catch (const std::exception& ex) {

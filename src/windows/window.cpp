@@ -126,14 +126,21 @@ bool pad_option() {
 Secret read_pad(size_t size) {
     auto pipe = GetStdHandle(STD_INPUT_HANDLE);
     require(pipe && GetFileType(pipe) == FILE_TYPE_PIPE, "OTP requires a fresh binary input pipe");
+    std::unique_ptr<void, decltype(&CloseHandle)> owner(pipe, CloseHandle);
     Secret pad(size);
+    auto deadline = now() + 5000;
     for (size_t used = 0; used < size;) {
-        DWORD n = 0;
-        require(ReadFile(pipe, pad.data() + used, DWORD(size - used), &n, nullptr) && n,
-                "OTP pipe incomplete");
+        DWORD n = 0, available = 0;
+        require(now() < deadline && PeekNamedPipe(pipe, nullptr, 0, nullptr, &available, nullptr),
+                "OTP pipe missing or timed out");
+        if (!available) {
+            Sleep(5);
+            continue;
+        }
+        auto chunk = std::min(available, DWORD(size - used));
+        require(ReadFile(pipe, pad.data() + used, chunk, &n, nullptr) && n, "OTP pipe incomplete");
         used += n;
     }
-    CloseHandle(pipe);
     return pad;
 }
 
